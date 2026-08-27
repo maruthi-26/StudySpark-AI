@@ -47,6 +47,10 @@ app.use(
   })),
 );
 
+app.get("/", (_req, res) => {
+  res.json({ status: "ok", service: "studyspark-api" });
+});
+
 app.use("/api", router);
 
 export default app;
