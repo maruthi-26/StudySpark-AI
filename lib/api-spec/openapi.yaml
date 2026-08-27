@@ -3,20 +3,27 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: StudySpark AI learning assistant API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: dashboard
+    description: Learning overview and activity
+  - name: pathways
+    description: AI-generated learning pathways
+  - name: study
+    description: Flashcards and quizzes
+  - name: tutor
+    description: Socratic AI tutoring
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +31,444 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /dashboard:
+    get:
+      operationId: getDashboard
+      tags: [dashboard]
+      summary: Get the learner dashboard
+      responses:
+        "200":
+          description: Dashboard overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dashboard"
+  /pathways:
+    get:
+      operationId: listPathways
+      tags: [pathways]
+      summary: List learning pathways
+      responses:
+        "200":
+          description: Learning pathways
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Pathway"
+    post:
+      operationId: createPathway
+      tags: [pathways]
+      summary: Generate and save a learning pathway
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PathwayInput"
+      responses:
+        "201":
+          description: Created pathway
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pathway"
+  /pathways/{pathwayId}:
+    get:
+      operationId: getPathway
+      tags: [pathways]
+      summary: Get a learning pathway
+      parameters:
+        - $ref: "#/components/parameters/PathwayId"
+      responses:
+        "200":
+          description: Learning pathway
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PathwayDetail"
+        "404":
+          description: Not found
+    patch:
+      operationId: updatePathwayProgress
+      tags: [pathways]
+      summary: Update pathway progress
+      parameters:
+        - $ref: "#/components/parameters/PathwayId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProgressInput"
+      responses:
+        "200":
+          description: Updated pathway
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pathway"
+  /pathways/{pathwayId}/flashcards:
+    post:
+      operationId: generateFlashcards
+      tags: [study]
+      summary: Generate flashcards for a pathway
+      parameters:
+        - $ref: "#/components/parameters/PathwayId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlashcardInput"
+      responses:
+        "201":
+          description: Flashcard deck
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlashcardDeck"
+  /flashcards/{deckId}:
+    get:
+      operationId: getFlashcardDeck
+      tags: [study]
+      summary: Get a flashcard deck
+      parameters:
+        - $ref: "#/components/parameters/DeckId"
+      responses:
+        "200":
+          description: Flashcard deck
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlashcardDeck"
+  /pathways/{pathwayId}/quizzes:
+    post:
+      operationId: generateQuiz
+      tags: [study]
+      summary: Generate a practice quiz for a pathway
+      parameters:
+        - $ref: "#/components/parameters/PathwayId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuizInput"
+      responses:
+        "201":
+          description: Quiz
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Quiz"
+  /quizzes/{quizId}:
+    get:
+      operationId: getQuiz
+      tags: [study]
+      summary: Get a quiz
+      parameters:
+        - $ref: "#/components/parameters/QuizId"
+      responses:
+        "200":
+          description: Quiz
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Quiz"
+  /quizzes/{quizId}/submit:
+    post:
+      operationId: submitQuiz
+      tags: [study]
+      summary: Submit quiz answers
+      parameters:
+        - $ref: "#/components/parameters/QuizId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuizSubmission"
+      responses:
+        "200":
+          description: Quiz result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuizResult"
+  /pathways/{pathwayId}/tutor:
+    get:
+      operationId: getTutorSession
+      tags: [tutor]
+      summary: Get tutor conversation history
+      parameters:
+        - $ref: "#/components/parameters/PathwayId"
+      responses:
+        "200":
+          description: Tutor session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TutorSession"
+    post:
+      operationId: sendTutorMessage
+      tags: [tutor]
+      summary: Send a message to the Socratic tutor
+      parameters:
+        - $ref: "#/components/parameters/PathwayId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TutorMessageInput"
+      responses:
+        "200":
+          description: Updated tutor session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TutorSession"
 components:
+  parameters:
+    PathwayId:
+      name: pathwayId
+      in: path
+      required: true
+      schema:
+        type: string
+    DeckId:
+      name: deckId
+      in: path
+      required: true
+      schema:
+        type: string
+    QuizId:
+      name: quizId
+      in: path
+      required: true
+      schema:
+        type: string
   schemas:
     HealthStatus:
       type: object
       properties:
         status:
           type: string
-      required:
-        - status
-
+      required: [status]
+    Dashboard:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/UserSummary"
+        stats:
+          $ref: "#/components/schemas/DashboardStats"
+        pathways:
+          type: array
+          items:
+            $ref: "#/components/schemas/Pathway"
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/Activity"
+      required: [user, stats, pathways, recentActivity]
+    UserSummary:
+      type: object
+      properties:
+        name: { type: string }
+        initials: { type: string }
+        level: { type: string }
+      required: [name, initials, level]
+    DashboardStats:
+      type: object
+      properties:
+        activePathways: { type: integer }
+        hoursLearned: { type: number }
+        currentStreak: { type: integer }
+        averageMastery: { type: number }
+      required: [activePathways, hoursLearned, currentStreak, averageMastery]
+    Activity:
+      type: object
+      properties:
+        id: { type: string }
+        type: { type: string }
+        title: { type: string }
+        detail: { type: string }
+        createdAt: { type: string }
+      required: [id, type, title, detail, createdAt]
+    PathwayInput:
+      type: object
+      properties:
+        title: { type: string, minLength: 2, maxLength: 120 }
+        domain:
+          type: string
+          enum: [STEM, Humanities, Business, Languages, General]
+        difficultyLevel:
+          type: string
+          enum: [Beginner, Intermediate, Advanced]
+        learningGoal:
+          type: string
+          enum: [Conceptual Understanding, Exam Prep, Practical Application, Quick Overview]
+        contextNotes: { type: string, maxLength: 4000 }
+      required: [title, domain, difficultyLevel, learningGoal]
+    Pathway:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        domain: { type: string }
+        difficultyLevel: { type: string }
+        learningGoal: { type: string }
+        summary: { type: string }
+        estimatedHoursTotal: { type: number }
+        moduleCount: { type: integer }
+        overallProgress: { type: number }
+        createdAt: { type: string }
+      required: [id, title, domain, difficultyLevel, learningGoal, summary, estimatedHoursTotal, moduleCount, overallProgress, createdAt]
+    PathwayDetail:
+      allOf:
+        - $ref: "#/components/schemas/Pathway"
+        - type: object
+          properties:
+            modules:
+              type: array
+              items:
+                $ref: "#/components/schemas/Module"
+            recentDecks:
+              type: array
+              items:
+                $ref: "#/components/schemas/FlashcardDeck"
+            recentQuizzes:
+              type: array
+              items:
+                $ref: "#/components/schemas/Quiz"
+          required: [modules, recentDecks, recentQuizzes]
+    Module:
+      type: object
+      properties:
+        id: { type: string }
+        moduleNumber: { type: integer }
+        title: { type: string }
+        description: { type: string }
+        estimatedMinutes: { type: integer }
+        keyTakeaways:
+          type: array
+          items: { type: string }
+        topics:
+          type: array
+          items: { type: string }
+        completed: { type: boolean }
+      required: [id, moduleNumber, title, description, estimatedMinutes, keyTakeaways, topics, completed]
+    ProgressInput:
+      type: object
+      properties:
+        moduleId: { type: string }
+        completed: { type: boolean }
+      required: [moduleId, completed]
+    FlashcardInput:
+      type: object
+      properties:
+        topicContext: { type: string, minLength: 2 }
+        cardCount: { type: integer, minimum: 3, maximum: 20 }
+      required: [topicContext]
+    FlashcardDeck:
+      type: object
+      properties:
+        id: { type: string }
+        pathwayId: { type: string }
+        title: { type: string }
+        cards:
+          type: array
+          items:
+            $ref: "#/components/schemas/Flashcard"
+        createdAt: { type: string }
+      required: [id, pathwayId, title, cards, createdAt]
+    Flashcard:
+      type: object
+      properties:
+        id: { type: string }
+        front: { type: string }
+        back: { type: string }
+        explanation: { type: string }
+        difficultyHint: { type: string }
+        rating: { type: string, nullable: true }
+      required: [id, front, back, explanation, difficultyHint, rating]
+    QuizInput:
+      type: object
+      properties:
+        moduleTitle: { type: string, minLength: 2 }
+        questionCount: { type: integer, minimum: 3, maximum: 10 }
+      required: [moduleTitle]
+    Quiz:
+      type: object
+      properties:
+        id: { type: string }
+        pathwayId: { type: string }
+        title: { type: string }
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuizQuestion"
+        completed: { type: boolean }
+        score: { type: number, nullable: true }
+        createdAt: { type: string }
+      required: [id, pathwayId, title, questions, completed, score, createdAt]
+    QuizQuestion:
+      type: object
+      properties:
+        id: { type: string }
+        questionText: { type: string }
+        options:
+          type: array
+          items: { type: string }
+        correctOptionIndex: { type: integer }
+        explanation: { type: string }
+      required: [id, questionText, options, correctOptionIndex, explanation]
+    QuizSubmission:
+      type: object
+      properties:
+        answers:
+          type: object
+          additionalProperties: { type: integer }
+      required: [answers]
+    QuizResult:
+      type: object
+      properties:
+        score: { type: number }
+        correctCount: { type: integer }
+        totalCount: { type: integer }
+        feedback:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuizFeedback"
+      required: [score, correctCount, totalCount, feedback]
+    QuizFeedback:
+      type: object
+      properties:
+        questionId: { type: string }
+        correct: { type: boolean }
+        explanation: { type: string }
+      required: [questionId, correct, explanation]
+    TutorMessageInput:
+      type: object
+      properties:
+        message: { type: string, minLength: 1, maxLength: 2000 }
+      required: [message]
+    TutorSession:
+      type: object
+      properties:
+        pathwayId: { type: string }
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/TutorMessage"
+      required: [pathwayId, messages]
+    TutorMessage:
+      type: object
+      properties:
+        id: { type: string }
+        role: { type: string, enum: [user, assistant] }
+        content: { type: string }
+        createdAt: { type: string }
+      required: [id, role, content, createdAt]

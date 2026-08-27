@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "StudySpark AI"
+description = "An AI-powered learning companion that turns any topic into a structured study pathway with interactive flashcards, adaptive quizzes, progress tracking, and a Socratic tutor."
+version = "1.0.0"
+id = "artifacts/studyspark-ai"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18536
+
+[services.development]
+run = "pnpm --filter @workspace/studyspark-ai run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/studyspark-ai", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/studyspark-ai/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18536"
+BASE_PATH = "/"

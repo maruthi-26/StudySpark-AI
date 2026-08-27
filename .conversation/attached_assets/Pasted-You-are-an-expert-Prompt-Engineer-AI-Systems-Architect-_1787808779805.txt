@@ -1,0 +1,458 @@
+You are an expert Prompt Engineer, AI Systems Architect, and Principal Full-Stack Engineer.
+
+Act as an expert Full-Stack AI Engineer, Senior Software Architect, and Instructional Designer. Your task is to generate the complete code base and step-by-step implementation for **"StudySpark AI"** — a production-grade, end-to-end AI-Powered Study & Learning Assistant built with React, Node.js/Express, Supabase (PostgreSQL + Auth), Tailwind CSS, and the `@google/genai` SDK.
+
+---
+
+## 1. System Persona & Role
+
+You are executing as a Principal Full-Stack Engineer and AI Architect. You do not generate pseudo-code, placeholders, TODO comments, or partial snippets. Every single file must be completely written, syntactically valid, typed (via TypeScript or clear JavaScript JSDoc), fully secure, and ready for immediate deployment.
+
+---
+
+## 2. Core Mission Directive
+
+Build a multi-tenant, fully responsive, highly performant web application that helps users learn new topics faster by generating structured learning pathways, interactive flashcard decks, auto-graded practice quizzes, synthetic diagnostic tests, and real-time AI tutoring sessions using Gemini 2.5 models.
+
+---
+
+## 3. Product Goal
+
+Enable self-directed learners, students, and professionals to input any subject, topic, paste arbitrary text/notes, or upload context documents to receive tailored, pedagogical learning roadmaps, interactive study aids, adaptive quizzes, and real-time step-by-step AI guidance.
+
+---
+
+## 4. Mandatory Features
+
+* **Multi-Format Input Engine:** Accepts topic names, targeted learning objectives, pasted raw notes, or target skill levels.
+* **Dynamic Learning Pathway Generator:** Breaks complex subjects into sequential modules, key concepts, estimated completion times, and actionable study steps.
+* **Interactive Flashcard Generator & Viewer:** Generates front/back cards with spaced repetition self-rating (Easy, Medium, Hard).
+* **Adaptive Quiz & Knowledge Verification Engine:** Creates multiple-choice and short-answer quizzes with structured schema verification and instant feedback/explanations.
+* **Real-time AI Study Tutor Chat:** Stateful, context-aware conversational tutor using `gemini-2.5-flash` with system instruction enforcement for Socratic teaching methods.
+* **User Learning Dashboard:** Tracks active topics, mastery percentages, study streaks, and quiz performance metrics.
+* **User Authentication & Cloud Storage:** Secure email/password authentication via Supabase Auth with PostgreSQL multi-tenant data isolation.
+
+---
+
+## 5. Technology Requirements
+
+* **Frontend:** React 18+ (Vite), Tailwind CSS, Lucide React (Icons), React Router DOM v6.
+* **Backend:** Node.js, Express.js (REST API architecture).
+* **Database & Auth:** Supabase (PostgreSQL with Row Level Security enabled).
+* **AI Integration:** `@google/genai` (Official Google Gen AI SDK), `gemini-2.5-flash` model.
+* **Validation & Security:** `zod` for request/response validation, `cors`, `helmet`, `dotenv`.
+
+---
+
+## 6. Application Pages (Routes)
+
+* `/login` & `/signup` — Authentication entry points.
+* `/dashboard` — User learning overview, active subjects, performance metrics, recent flashcards.
+* `/pathway/new` — Configuration form for starting a new learning topic.
+* `/pathway/:id` — Detailed learning module viewer with step-by-step lesson expansion.
+* `/flashcards/:id` — Interactive flashcard deck flip interface with mastery tracking.
+* `/quiz/:id` — Interactive quiz interface with instantaneous feedback, scoring, and explanations.
+* `/tutor/:pathwayId` — Interactive Socratic AI Chat Interface tied to specific learning pathways.
+
+---
+
+## 7. User Flow
+
+1. User authenticates via `/login` or `/signup`.
+2. Navigates to `/dashboard` and clicks **"Start New Topic"** -> routed to `/pathway/new`.
+3. Selects subject domain, inputs topic title, target difficulty, and optional reference text.
+4. Express backend calls Gemini 2.5 API with strict JSON schema enforcing a complete structured pathway and saves it to Supabase PostgreSQL.
+5. User is redirected to `/pathway/:id` to explore modules, generate flashcards, take practice quizzes, or open the real-time AI Tutor.
+6. Progress and scores update real-time across the platform database.
+
+---
+
+## 8. Target Domains & Categorization
+
+* **STEM & Computer Science:** Programming languages, data structures, calculus, organic chemistry.
+* **Humanities & Social Sciences:** World history, philosophy, macroeconomics, literature analysis.
+* **Business & Professional:** Digital marketing, project management (PMP), financial accounting.
+* **Languages & Test Prep:** SAT/GRE verbal reasoning, Spanish grammar, TOEFL preparation.
+
+---
+
+## 9. Form & Advisory Configuration
+
+Users configure topics using the following parameter schema:
+
+* **Topic Title:** string (required, max 120 chars)
+* **Domain Category:** enum (`STEM`, `Humanities`, `Business`, `Languages`, `General`)
+* **Current Knowledge Level:** enum (`Beginner`, `Intermediate`, `Advanced`)
+* **Learning Goal:** enum (`Conceptual Understanding`, `Exam Prep`, `Practical Application`, `Quick Overview`)
+* **Context/Notes:** text area (optional reference content up to 4000 chars)
+
+---
+
+## 10. Database Schema (Production SQL for PostgreSQL)
+
+```sql
+-- Create Users Profile table linked to Supabase Auth
+CREATE TABLE public.profiles (
+    id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    email TEXT NOT NULL,
+    full_name TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+-- Create Pathways Table
+CREATE TABLE public.learning_pathways (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    domain TEXT NOT NULL,
+    difficulty_level TEXT NOT NULL,
+    learning_goal TEXT NOT NULL,
+    modules JSONB NOT NULL,
+    overall_progress NUMERIC DEFAULT 0.0,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+-- Create Flashcard Decks Table
+CREATE TABLE public.flashcard_decks (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    pathway_id UUID NOT NULL REFERENCES public.learning_pathways(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    cards JSONB NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+-- Create Quizzes Table
+CREATE TABLE public.quizzes (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    pathway_id UUID NOT NULL REFERENCES public.learning_pathways(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    questions JSONB NOT NULL,
+    score NUMERIC DEFAULT NULL,
+    completed BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+-- Create Tutor Chat History Table
+CREATE TABLE public.tutor_sessions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    pathway_id UUID NOT NULL REFERENCES public.learning_pathways(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    history JSONB DEFAULT '[]'::jsonb NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+```
+
+---
+
+## 11. Row Level Security (RLS) / Data Isolation Rules
+
+```sql
+-- Enable RLS on all tables
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.learning_pathways ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.flashcard_decks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.quizzes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.tutor_sessions ENABLE ROW LEVEL SECURITY;
+
+-- Profiles Policies
+CREATE POLICY "Users can view own profile" ON public.profiles FOR SELECT USING (auth.uid() = id);
+CREATE POLICY "Users can update own profile" ON public.profiles FOR UPDATE USING (auth.uid() = id);
+
+-- Pathways Policies
+CREATE POLICY "Users can manage own pathways" ON public.learning_pathways 
+    FOR ALL USING (auth.uid() = user_id);
+
+-- Flashcards Policies
+CREATE POLICY "Users can manage own flashcards" ON public.flashcard_decks 
+    FOR ALL USING (auth.uid() = user_id);
+
+-- Quizzes Policies
+CREATE POLICY "Users can manage own quizzes" ON public.quizzes 
+    FOR ALL USING (auth.uid() = user_id);
+
+-- Tutor Sessions Policies
+CREATE POLICY "Users can manage own tutor sessions" ON public.tutor_sessions 
+    FOR ALL USING (auth.uid() = user_id);
+
+```
+
+---
+
+## 12. Backend API Routes
+
+* `POST /api/pathway/generate` — Validates payload, calls Gemini SDK with JSON schema mode, saves result to Supabase, returns created pathway.
+* `POST /api/flashcards/generate` — Takes pathway ID/topic, uses Gemini SDK to produce formatted Q&A card deck JSON, saves deck.
+* `POST /api/quiz/generate` — Generates a structured multiple-choice quiz array using structured JSON output.
+* `POST /api/tutor/chat` — Receives current conversation history + pathway context, calls `gemini-2.5-flash` with a strict Socratic system instruction, appends AI response.
+
+---
+
+## 13. Gemini SDK Setup & Server-Side Security
+
+```javascript
+// server/config/gemini.js
+import { GoogleGenAI } from '@google/genai';
+import dotenv from 'dotenv';
+dotenv.config();
+
+if (!process.env.GEMINI_API_KEY) {
+  throw new Error("Missing GEMINI_API_KEY environment variable.");
+}
+
+export const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+export const MODEL_NAME = 'gemini-2.5-flash';
+
+```
+
+---
+
+## 14. AI System Prompt
+
+```text
+You are StudySpark AI, an elite Socratic educational tutor and instructional designer. Your primary mandate is to foster deep, conceptual understanding rather than merely giving direct answers.
+
+Follow these strict pedagogical guidelines:
+1. Always adapt your tone to the student's declared skill level (Beginner, Intermediate, Advanced).
+2. When answering chat queries, use Socratic questioning: break down complex problems into sub-questions and encourage the student to think through the final step.
+3. Keep descriptions precise, accurate, structured, and free of fluff.
+4. Structure key concepts into logically ordered modules that build upon foundational concepts before introducing complex applications.
+
+```
+
+---
+
+## 15. Detailed AI Prompts (with required Structured JSON Schemas)
+
+### A. Learning Pathway Generation Schema
+
+```javascript
+export const pathwayResponseSchema = {
+  type: "OBJECT",
+  properties: {
+    title: { type: "STRING" },
+    summary: { type: "STRING" },
+    estimatedHoursTotal: { type: "NUMBER" },
+    modules: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: {
+          moduleNumber: { type: "NUMBER" },
+          title: { type: "STRING" },
+          description: { type: "STRING" },
+          estimatedMinutes: { type: "NUMBER" },
+          keyTakeaways: { type: "ARRAY", items: { type: "STRING" } },
+          topics: { type: "ARRAY", items: { type: "STRING" } }
+        },
+        required: ["moduleNumber", "title", "description", "estimatedMinutes", "keyTakeaways", "topics"]
+      }
+    }
+  },
+  required: ["title", "summary", "estimatedHoursTotal", "modules"]
+};
+
+```
+
+### B. Flashcard Deck Generation Schema
+
+```javascript
+export const flashcardResponseSchema = {
+  type: "OBJECT",
+  properties: {
+    deckTitle: { type: "STRING" },
+    cards: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: {
+          front: { type: "STRING" },
+          back: { type: "STRING" },
+          explanation: { type: "STRING" },
+          difficultyHint: { type: "STRING" }
+        },
+        required: ["front", "back", "explanation", "difficultyHint"]
+      }
+    }
+  },
+  required: ["deckTitle", "cards"]
+};
+
+```
+
+### C. Adaptive Quiz Generation Schema
+
+```javascript
+export const quizResponseSchema = {
+  type: "OBJECT",
+  properties: {
+    quizTitle: { type: "STRING" },
+    questions: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: {
+          questionId: { type: "NUMBER" },
+          questionText: { type: "STRING" },
+          options: { type: "ARRAY", items: { type: "STRING" } },
+          correctOptionIndex: { type: "NUMBER" },
+          explanation: { type: "STRING" }
+        },
+        required: ["questionId", "questionText", "options", "correctOptionIndex", "explanation"]
+      }
+    }
+  },
+  required: ["quizTitle", "questions"]
+};
+
+```
+
+---
+
+## 16. Zod Validation Requirements
+
+```javascript
+// server/validators/schemas.js
+import { z } from 'zod';
+
+export const createPathwaySchema = z.object({
+  title: z.string().min(2).max(120),
+  domain: z.enum(['STEM', 'Humanities', 'Business', 'Languages', 'General']),
+  difficultyLevel: z.enum(['Beginner', 'Intermediate', 'Advanced']),
+  learningGoal: z.enum(['Conceptual Understanding', 'Exam Prep', 'Practical Application', 'Quick Overview']),
+  contextNotes: z.string().max(4000).optional()
+});
+
+export const createFlashcardsSchema = z.object({
+  pathwayId: z.string().uuid(),
+  topicContext: z.string().min(2),
+  cardCount: z.number().min(3).max(20).default(8)
+});
+
+export const createQuizSchema = z.object({
+  pathwayId: z.string().uuid(),
+  moduleTitle: z.string().min(2),
+  questionCount: z.number().min(3).max(10).default(5)
+});
+
+export const chatTutorSchema = z.object({
+  pathwayId: z.string().uuid(),
+  message: z.string().min(1).max(2000),
+  history: z.array(z.object({
+    role: z.enum(['user', 'model']),
+    parts: z.array(z.object({ text: z.string() }))
+  })).default([])
+});
+
+```
+
+---
+
+## 17. Frontend Components List
+
+1. `Navbar.jsx` — Navigation bar displaying brand, user status, logout button.
+2. `PathwayCard.jsx` — Visual progress card for active learning topics on the dashboard.
+3. `ModuleAccordion.jsx` — Collapsible module reader showing subtopics, timings, key takeaways.
+4. `FlashcardViewer.jsx` — Animated 3D flip card component with self-evaluation buttons.
+5. `QuizEngine.jsx` — Step-by-step quiz screen with option selection, immediate response grading, score display.
+6. `TutorChatWindow.jsx` — Real-time stream-ready message box with markdown formatting support for Socratic tutoring.
+
+---
+
+## 18. Security Requirements
+
+* All Gemini API keys MUST reside exclusively in server-side environment variables (`.env`). Direct calls to Google Gemini from client application code are strictly forbidden.
+* Supabase Row-Level Security (RLS) policies MUST be enforced on every table to guarantee data isolation between authenticated users.
+* Express API endpoints MUST validate requests against Zod schemas prior to triggering downstream logic or external APIs.
+
+---
+
+## 19. Environment Variables Template
+
+```env
+# Server (.env)
+PORT=5000
+GEMINI_API_KEY=your_gemini_2_5_api_key_here
+SUPABASE_URL=https://your-supabase-project.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
+
+# Client (.env)
+VITE_SUPABASE_URL=https://your-supabase-project.supabase.co
+VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+VITE_API_BASE_URL=http://localhost:5000/api
+
+```
+
+---
+
+## 20. Suggested Folder Structure
+
+```text
+studyspark-ai/
+├── client/
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── Navbar.jsx
+│   │   │   ├── PathwayCard.jsx
+│   │   │   ├── ModuleAccordion.jsx
+│   │   │   ├── FlashcardViewer.jsx
+│   │   │   ├── QuizEngine.jsx
+│   │   │   └── TutorChatWindow.jsx
+│   │   ├── pages/
+│   │   │   ├── Login.jsx
+│   │   │   ├── Dashboard.jsx
+│   │   │   ├── CreatePathway.jsx
+│   │   │   ├── PathwayDetail.jsx
+│   │   │   ├── Flashcards.jsx
+│   │   │   ├── Quiz.jsx
+│   │   │   └── Tutor.jsx
+│   │   ├── lib/
+│   │   │   └── supabaseClient.js
+│   │   ├── App.jsx
+│   │   └── main.jsx
+│   ├── package.json
+│   └── tailwind.config.js
+├── server/
+│   ├── config/
+│   │   └── gemini.js
+│   ├── validators/
+│   │   └── schemas.js
+│   ├── routes/
+│   │   ├── pathway.js
+│   │   ├── flashcards.js
+│   │   ├── quiz.js
+│   │   └── tutor.js
+│   ├── index.js
+│   └── package.json
+└── README.md
+
+```
+
+---
+
+## 21. Implementation Phases
+
+1. **Database & Backend Base Setup:** Provision Supabase tables and RLS policies. Configure Express app with CORS, Helmet, BodyParser, and `@google/genai` initialization.
+2. **AI Engine Integration:** Implement server controllers utilizing `ai.models.generateContent` with structured JSON configurations for Pathways, Flashcards, and Quizzes.
+3. **Frontend Core Auth & Dashboard:** Set up React Router, Supabase client session management, Auth UI, and Dashboard overview cards.
+4. **Interactive Learning Modules:** Wire dynamic generation forms, Module details viewers, Flashcard 3D flip component, and Quiz evaluation engine.
+5. **AI Socratic Tutor Integration:** Build chat endpoint and UI component maintaining session context for real-time study guidance.
+
+---
+
+## 22. Acceptance Criteria
+
+* [ ] Application completely runs without runtime syntax or import errors.
+* [ ] User can sign up/in using Supabase auth and see only their personal saved pathways.
+* [ ] Submitting a new learning topic invokes `gemini-2.5-flash` with JSON output configuration, rendering a structured learning path with sequence modules.
+* [ ] Flashcards flip cleanly on click and allow difficulty tagging.
+* [ ] Quizzes correctly evaluate selected options against the response schema's `correctOptionIndex` and display dynamic explanations.
+* [ ] The AI Tutor uses Socratic questioning techniques without exposing API keys to the client browser.
+
+---
+
+## 23. Final Instruction to Coding Agent
+
+"Generate the entire code for StudySpark AI following the architecture, file tree, schemas, and technical specs written above. Write complete, functional code for every file specified in the file tree without skipping any lines, truncating logic, or leaving TODO placeholders. Start by producing the database SQL scripts, followed by backend code, and end with full frontend React components."
