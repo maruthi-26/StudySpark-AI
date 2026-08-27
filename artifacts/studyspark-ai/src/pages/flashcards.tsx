@@ -1,0 +1,28 @@
+import { ArrowLeft, ArrowRight, Brain, Check, RotateCcw, Sparkles, X } from 'lucide-react';
+import { useState } from 'react';
+import { useParams, useLocation } from 'wouter';
+import { getGetFlashcardDeckQueryKey, useGetFlashcardDeck } from '@workspace/api-client-react';
+import { AppShell, BackLink, ErrorBlock, LoadingBlock, PrimaryButton, SecondaryButton } from '@/components/app-shell';
+
+export function FlashcardsPage() {
+  const { deckId = '' } = useParams<{ deckId: string }>();
+  const [, setLocation] = useLocation();
+  const deck = useGetFlashcardDeck(deckId, { query: { queryKey: getGetFlashcardDeckQueryKey(deckId) } });
+  const [index, setIndex] = useState(0);
+  const [flipped, setFlipped] = useState(false);
+  const [ratings, setRatings] = useState<Record<string, string>>({});
+  if (deck.isLoading) return <AppShell><LoadingBlock lines={4} /></AppShell>;
+  if (deck.isError || !deck.data) return <AppShell><ErrorBlock onRetry={() => deck.refetch()} /></AppShell>;
+  const cards = deck.data.cards;
+  if (!cards.length) return <AppShell><div className="soft-card rounded-2xl p-10 text-center"><Brain className="mx-auto mb-3" /><h1 className="display text-xl font-bold">This deck is still warming up</h1></div></AppShell>;
+  const card = cards[index];
+  const rated = ratings[card.id];
+  const rateAndNext = (rating: string) => { setRatings((current) => ({ ...current, [card.id]: rating })); setFlipped(false); if (index < cards.length - 1) window.setTimeout(() => setIndex((current) => current + 1), 170); };
+  const done = Object.keys(ratings).length === cards.length;
+  return <AppShell><div className="mx-auto max-w-3xl animate-rise"><BackLink href={`/pathway/${deck.data.pathwayId}`}>Back to pathway</BackLink><div className="mb-8 flex items-end justify-between gap-4"><div><div className="mono mb-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.17em] text-[hsl(var(--primary))]"><Brain size={13} /> Practice deck</div><h1 className="display text-3xl font-bold tracking-[-.05em]">{deck.data.title}</h1></div><div className="mono text-xs font-bold text-[hsl(var(--muted-foreground))]" data-testid="text-card-count">{index + 1} <span className="font-normal">/ {cards.length}</span></div></div>
+    <div className="mb-4 flex gap-1.5">{cards.map((item, i) => <div key={item.id} className={`h-1.5 flex-1 rounded-full ${i < index || ratings[item.id] ? 'bg-[hsl(var(--primary))]' : i === index ? 'bg-[hsl(var(--accent))]' : 'bg-[hsl(var(--muted))]'}`} />)}</div>
+    <button onClick={() => setFlipped(!flipped)} className="focus-ring soft-card relative flex min-h-[390px] w-full flex-col justify-between rounded-3xl p-7 text-left transition-transform hover:-translate-y-1 sm:min-h-[430px] sm:p-10" data-testid="card-flashcard"><div className="flex items-center justify-between"><span className="rounded-full bg-[hsl(var(--secondary))] px-3 py-1 text-[10px] font-bold uppercase tracking-[.12em] text-[hsl(var(--primary))]">{flipped ? 'Answer' : 'Question'}</span><RotateCcw size={17} className="text-[hsl(var(--muted-foreground))]" /></div><div className="mx-auto w-full max-w-xl"><div className="mono mb-4 text-[10px] font-bold uppercase tracking-[.16em] text-[hsl(var(--muted-foreground))]">{flipped ? 'Here’s the idea' : 'Think it through'}</div><h2 className="display text-3xl font-bold leading-tight tracking-[-.05em] sm:text-4xl">{flipped ? card.back : card.front}</h2>{flipped && <p className="mt-5 max-w-lg text-sm leading-6 text-[hsl(var(--muted-foreground))]">{card.explanation}</p>}</div><div className="flex items-center justify-between text-xs text-[hsl(var(--muted-foreground))]"><span>{flipped ? card.difficultyHint : 'Tap to reveal'}</span><span className="inline-flex items-center gap-1">Flip <ArrowRight size={14} /></span></div></button>
+    {flipped && <div className="mt-5 animate-rise"><div className="mb-3 text-center text-xs font-bold text-[hsl(var(--muted-foreground))]">How well did this stick?</div><div className="grid grid-cols-3 gap-2"><button onClick={() => rateAndNext('again')} className="focus-ring flex items-center justify-center gap-2 rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-3 py-3 text-xs font-bold transition-colors hover:bg-[hsl(var(--accent)/.1)]" data-testid="button-rate-again"><X size={15} /> Again</button><button onClick={() => rateAndNext('hard')} className="focus-ring flex items-center justify-center gap-2 rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-3 py-3 text-xs font-bold transition-colors hover:bg-[hsl(var(--secondary))]" data-testid="button-rate-hard"><Sparkles size={15} /> Hard</button><button onClick={() => rateAndNext('easy')} className="focus-ring flex items-center justify-center gap-2 rounded-xl bg-[hsl(var(--primary))] px-3 py-3 text-xs font-bold text-[hsl(var(--primary-foreground))]" data-testid="button-rate-easy"><Check size={15} /> Got it</button></div></div>}
+    {done && <div className="soft-card mt-6 flex items-center justify-between gap-4 rounded-2xl border-[hsl(var(--primary)/.3)] bg-[hsl(var(--secondary)/.3)] p-5" data-testid="status-flashcards-complete"><div><div className="display font-bold">Deck complete.</div><p className="mt-1 text-xs text-[hsl(var(--muted-foreground))]">A little repetition goes a long way.</p></div><div className="flex gap-2"><SecondaryButton onClick={() => { setIndex(0); setRatings({}); }} testId="button-restart-deck">Restart</SecondaryButton><PrimaryButton onClick={() => setLocation(`/pathway/${deck.data.pathwayId}`)} testId="button-finish-deck">Done</PrimaryButton></div></div>}
+  </div></AppShell>;
+}

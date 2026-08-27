@@ -1,9 +1,16 @@
 import { createRoot } from 'react-dom/client';
+import { ClerkProvider } from '@clerk/react';
 
 import App from './App';
 import { ErrorBoundary } from '@/components/error-boundary';
 
 import './index.css';
+
+const publishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
+
+if (!publishableKey) {
+  throw new Error('VITE_CLERK_PUBLISHABLE_KEY is required');
+}
 
 createRoot(document.getElementById('root')!, {
   // Keeps caught errors off reportError(), which would raise the dev overlay.
@@ -12,6 +19,14 @@ createRoot(document.getElementById('root')!, {
   },
 }).render(
   <ErrorBoundary>
-    <App />
+    <ClerkProvider
+      publishableKey={publishableKey}
+      proxyUrl={import.meta.env.PROD ? '/api/__clerk' : undefined}
+      signInUrl="/login"
+      signUpUrl="/signup"
+      afterSignOutUrl="/login"
+    >
+      <App />
+    </ClerkProvider>
   </ErrorBoundary>,
 );

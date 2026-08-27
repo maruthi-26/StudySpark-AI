@@ -1,0 +1,1 @@
+- [OpenAPI integer compatibility](openapi-integer-compatibility.md) — model integer-shaped API fields as numbers because generated zod.int() is unsupported here.

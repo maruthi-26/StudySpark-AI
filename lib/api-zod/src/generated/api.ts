@@ -26,9 +26,9 @@ export const GetDashboardResponse = zod.object({
   "level": zod.string()
 }),
   "stats": zod.object({
-  "activePathways": zod.int(),
+  "activePathways": zod.number(),
   "hoursLearned": zod.number(),
-  "currentStreak": zod.int(),
+  "currentStreak": zod.number(),
   "averageMastery": zod.number()
 }),
   "pathways": zod.array(zod.object({
@@ -39,7 +39,7 @@ export const GetDashboardResponse = zod.object({
   "learningGoal": zod.string(),
   "summary": zod.string(),
   "estimatedHoursTotal": zod.number(),
-  "moduleCount": zod.int(),
+  "moduleCount": zod.number(),
   "overallProgress": zod.number(),
   "createdAt": zod.string()
 })),
@@ -64,7 +64,7 @@ export const ListPathwaysResponseItem = zod.object({
   "learningGoal": zod.string(),
   "summary": zod.string(),
   "estimatedHoursTotal": zod.number(),
-  "moduleCount": zod.int(),
+  "moduleCount": zod.number(),
   "overallProgress": zod.number(),
   "createdAt": zod.string()
 })
@@ -97,7 +97,7 @@ export const CreatePathwayResponse = zod.object({
   "learningGoal": zod.string(),
   "summary": zod.string(),
   "estimatedHoursTotal": zod.number(),
-  "moduleCount": zod.int(),
+  "moduleCount": zod.number(),
   "overallProgress": zod.number(),
   "createdAt": zod.string()
 })
@@ -118,16 +118,16 @@ export const GetPathwayResponse = zod.object({
   "learningGoal": zod.string(),
   "summary": zod.string(),
   "estimatedHoursTotal": zod.number(),
-  "moduleCount": zod.int(),
+  "moduleCount": zod.number(),
   "overallProgress": zod.number(),
   "createdAt": zod.string()
 }).and(zod.object({
   "modules": zod.array(zod.object({
   "id": zod.string(),
-  "moduleNumber": zod.int(),
+  "moduleNumber": zod.number(),
   "title": zod.string(),
   "description": zod.string(),
-  "estimatedMinutes": zod.int(),
+  "estimatedMinutes": zod.number(),
   "keyTakeaways": zod.array(zod.string()),
   "topics": zod.array(zod.string()),
   "completed": zod.boolean()
@@ -154,7 +154,7 @@ export const GetPathwayResponse = zod.object({
   "id": zod.string(),
   "questionText": zod.string(),
   "options": zod.array(zod.string()),
-  "correctOptionIndex": zod.int(),
+  "correctOptionIndex": zod.number(),
   "explanation": zod.string()
 })),
   "completed": zod.boolean(),
@@ -184,7 +184,7 @@ export const UpdatePathwayProgressResponse = zod.object({
   "learningGoal": zod.string(),
   "summary": zod.string(),
   "estimatedHoursTotal": zod.number(),
-  "moduleCount": zod.int(),
+  "moduleCount": zod.number(),
   "overallProgress": zod.number(),
   "createdAt": zod.string()
 })
@@ -206,7 +206,7 @@ export const generateFlashcardsBodyCardCountMax = 20;
 
 export const GenerateFlashcardsBody = zod.object({
   "topicContext": zod.string().min(generateFlashcardsBodyTopicContextMin),
-  "cardCount": zod.int().min(generateFlashcardsBodyCardCountMin).max(generateFlashcardsBodyCardCountMax).optional()
+  "cardCount": zod.number().min(generateFlashcardsBodyCardCountMin).max(generateFlashcardsBodyCardCountMax).optional()
 })
 
 export const GenerateFlashcardsResponse = zod.object({
@@ -264,7 +264,7 @@ export const generateQuizBodyQuestionCountMax = 10;
 
 export const GenerateQuizBody = zod.object({
   "moduleTitle": zod.string().min(generateQuizBodyModuleTitleMin),
-  "questionCount": zod.int().min(generateQuizBodyQuestionCountMin).max(generateQuizBodyQuestionCountMax).optional()
+  "questionCount": zod.number().min(generateQuizBodyQuestionCountMin).max(generateQuizBodyQuestionCountMax).optional()
 })
 
 export const GenerateQuizResponse = zod.object({
@@ -275,7 +275,7 @@ export const GenerateQuizResponse = zod.object({
   "id": zod.string(),
   "questionText": zod.string(),
   "options": zod.array(zod.string()),
-  "correctOptionIndex": zod.int(),
+  "correctOptionIndex": zod.number(),
   "explanation": zod.string()
 })),
   "completed": zod.boolean(),
@@ -299,7 +299,7 @@ export const GetQuizResponse = zod.object({
   "id": zod.string(),
   "questionText": zod.string(),
   "options": zod.array(zod.string()),
-  "correctOptionIndex": zod.int(),
+  "correctOptionIndex": zod.number(),
   "explanation": zod.string()
 })),
   "completed": zod.boolean(),
@@ -316,13 +316,13 @@ export const SubmitQuizParams = zod.object({
 })
 
 export const SubmitQuizBody = zod.object({
-  "answers": zod.record(zod.string(), zod.int())
+  "answers": zod.record(zod.string(), zod.number())
 })
 
 export const SubmitQuizResponse = zod.object({
   "score": zod.number(),
-  "correctCount": zod.int(),
-  "totalCount": zod.int(),
+  "correctCount": zod.number(),
+  "totalCount": zod.number(),
   "feedback": zod.array(zod.object({
   "questionId": zod.string(),
   "correct": zod.boolean(),

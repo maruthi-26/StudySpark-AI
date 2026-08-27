@@ -1,0 +1,28 @@
+import { ArrowLeft, Lightbulb, MessageCircle, Send, Sparkles, UserRound } from 'lucide-react';
+import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useParams } from 'wouter';
+import type { TutorSession } from '@workspace/api-client-react';
+import { getGetTutorSessionQueryKey, useGetTutorSession, useSendTutorMessage } from '@workspace/api-client-react';
+import { AppShell, BackLink, ErrorBlock, LoadingBlock } from '@/components/app-shell';
+
+const starterPrompts = ['Help me find the core idea', 'Quiz me on what I’ve learned', 'Where should I begin?'];
+
+export function TutorPage() {
+  const { pathwayId = '' } = useParams<{ pathwayId: string }>();
+  const queryClient = useQueryClient();
+  const session = useGetTutorSession(pathwayId, { query: { queryKey: getGetTutorSessionQueryKey(pathwayId) } });
+  const send = useSendTutorMessage();
+  const [localSession, setLocalSession] = useState<TutorSession | null>(null);
+  const [message, setMessage] = useState('');
+  if (session.isLoading) return <AppShell><LoadingBlock lines={6} /></AppShell>;
+  if (session.isError || !session.data) return <AppShell><ErrorBlock onRetry={() => session.refetch()} /></AppShell>;
+  const current = localSession ?? session.data;
+  const sendMessage = (text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed || send.isPending) return;
+    setMessage('');
+    send.mutate({ pathwayId, data: { message: trimmed } }, { onSuccess: (value) => { setLocalSession(value); queryClient.setQueryData(getGetTutorSessionQueryKey(pathwayId), value); } });
+  };
+  return <AppShell><div className="mx-auto max-w-3xl animate-rise"><BackLink href={`/pathway/${pathwayId}`}><ArrowLeft size={16} /> Back to pathway</BackLink><div className="mb-6 flex items-center gap-4"><div className="grid size-12 place-items-center rounded-2xl bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]"><MessageCircle size={22} /></div><div><div className="mono text-[10px] font-bold uppercase tracking-[.18em] text-[hsl(var(--primary))]">Contextual tutor</div><h1 className="display text-3xl font-bold tracking-[-.05em]">Let’s work it out.</h1></div></div><div className="soft-card overflow-hidden rounded-3xl"><div className="border-b border-[hsl(var(--border))] bg-[hsl(var(--secondary)/.28)] px-5 py-4"><div className="flex items-center gap-2 text-xs font-bold"><Sparkles size={15} className="text-[hsl(var(--accent-foreground))]" /> Socratic mode <span className="ml-1 font-normal text-[hsl(var(--muted-foreground))]">· I’ll ask before I explain</span></div></div><div className="min-h-[430px] space-y-5 p-5 sm:p-8" data-testid="conversation-thread">{current.messages.length === 0 && <div className="mx-auto max-w-md py-10 text-center"><div className="mx-auto mb-4 grid size-12 place-items-center rounded-2xl bg-[hsl(var(--secondary))] text-[hsl(var(--primary))]"><Lightbulb size={22} /></div><h2 className="display text-xl font-bold">A question is a good start.</h2><p className="mt-2 text-sm leading-6 text-[hsl(var(--muted-foreground))]">Ask about a concept, share where you’re stuck, or let me test your thinking.</p><div className="mt-6 flex flex-wrap justify-center gap-2">{starterPrompts.map((prompt) => <button key={prompt} onClick={() => sendMessage(prompt)} className="focus-ring rounded-full border border-[hsl(var(--border))] px-3 py-2 text-xs font-bold transition-colors hover:bg-[hsl(var(--secondary))]" data-testid={`button-starter-${prompt.toLowerCase().replaceAll(' ', '-')}`}>{prompt}</button>)}</div></div>}{current.messages.map((item) => <div key={item.id} className={`flex gap-3 ${item.role === 'user' ? 'justify-end' : 'justify-start'}`} data-testid={`message-${item.id}`}><div className={`flex max-w-[82%] gap-3 ${item.role === 'user' ? 'flex-row-reverse' : ''}`}><div className={`grid size-8 shrink-0 place-items-center rounded-xl ${item.role === 'user' ? 'bg-[hsl(var(--accent)/.22)] text-[hsl(var(--accent-foreground))]' : 'bg-[hsl(var(--secondary))] text-[hsl(var(--primary))]'}`}>{item.role === 'user' ? <UserRound size={15} /> : <Sparkles size={15} />}</div><div className={`rounded-2xl px-4 py-3 text-sm leading-6 ${item.role === 'user' ? 'rounded-tr-sm bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]' : 'rounded-tl-sm bg-[hsl(var(--muted)/.62)]'}`}>{item.content}</div></div></div>)}{send.isPending && <div className="flex items-center gap-2 text-xs text-[hsl(var(--muted-foreground))]" data-testid="status-tutor-thinking"><Sparkles size={14} className="animate-pulse" /> Thinking through the next question...</div>}</div><div className="border-t border-[hsl(var(--border))] p-4 sm:p-5"><div className="flex items-end gap-2 rounded-2xl border border-[hsl(var(--input))] bg-[hsl(var(--background))] p-2 focus-within:border-[hsl(var(--primary))]"><textarea value={message} onChange={(e) => setMessage(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(message); } }} rows={1} className="max-h-32 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-sm outline-none" placeholder="What are you thinking about?" data-testid="input-tutor-message" /><button onClick={() => sendMessage(message)} disabled={!message.trim() || send.isPending} className="focus-ring grid size-10 shrink-0 place-items-center rounded-xl bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))] transition-opacity disabled:opacity-40" data-testid="button-send-tutor" aria-label="Send message"><Send size={17} /></button></div><p className="mt-2 px-1 text-[10px] text-[hsl(var(--muted-foreground))]">Press Enter to send · Shift + Enter for a new line</p></div></div></div></AppShell>;
+}

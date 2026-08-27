@@ -283,9 +283,9 @@ components:
     DashboardStats:
       type: object
       properties:
-        activePathways: { type: integer }
+        activePathways: { type: number }
         hoursLearned: { type: number }
-        currentStreak: { type: integer }
+        currentStreak: { type: number }
         averageMastery: { type: number }
       required: [activePathways, hoursLearned, currentStreak, averageMastery]
     Activity:
@@ -322,7 +322,7 @@ components:
         learningGoal: { type: string }
         summary: { type: string }
         estimatedHoursTotal: { type: number }
-        moduleCount: { type: integer }
+        moduleCount: { type: number }
         overallProgress: { type: number }
         createdAt: { type: string }
       required: [id, title, domain, difficultyLevel, learningGoal, summary, estimatedHoursTotal, moduleCount, overallProgress, createdAt]
@@ -348,10 +348,10 @@ components:
       type: object
       properties:
         id: { type: string }
-        moduleNumber: { type: integer }
+        moduleNumber: { type: number }
         title: { type: string }
         description: { type: string }
-        estimatedMinutes: { type: integer }
+        estimatedMinutes: { type: number }
         keyTakeaways:
           type: array
           items: { type: string }
@@ -370,7 +370,7 @@ components:
       type: object
       properties:
         topicContext: { type: string, minLength: 2 }
-        cardCount: { type: integer, minimum: 3, maximum: 20 }
+        cardCount: { type: number, minimum: 3, maximum: 20 }
       required: [topicContext]
     FlashcardDeck:
       type: object
@@ -398,7 +398,7 @@ components:
       type: object
       properties:
         moduleTitle: { type: string, minLength: 2 }
-        questionCount: { type: integer, minimum: 3, maximum: 10 }
+        questionCount: { type: number, minimum: 3, maximum: 10 }
       required: [moduleTitle]
     Quiz:
       type: object
@@ -422,7 +422,7 @@ components:
         options:
           type: array
           items: { type: string }
-        correctOptionIndex: { type: integer }
+        correctOptionIndex: { type: number }
         explanation: { type: string }
       required: [id, questionText, options, correctOptionIndex, explanation]
     QuizSubmission:
@@ -430,14 +430,14 @@ components:
       properties:
         answers:
           type: object
-          additionalProperties: { type: integer }
+          additionalProperties: { type: number }
       required: [answers]
     QuizResult:
       type: object
       properties:
         score: { type: number }
-        correctCount: { type: integer }
-        totalCount: { type: integer }
+        correctCount: { type: number }
+        totalCount: { type: number }
         feedback:
           type: array
           items:
